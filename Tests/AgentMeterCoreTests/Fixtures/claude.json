@@ -1,0 +1,162 @@
+{
+  "amber_cistern": null,
+  "amber_cistern_offer": null,
+  "amber_gauge": null,
+  "amber_ladder": null,
+  "brass_thimble": null,
+  "cedar_ember": null,
+  "cinder_cove": null,
+  "copper_kite": null,
+  "extra_usage": {
+    "credits_can_pay": "no",
+    "credits_ever_enabled": true,
+    "currency": "USD",
+    "daily": null,
+    "decimal_places": 2,
+    "disabled_reason": "out_of_credits",
+    "is_enabled": false,
+    "monthly_limit": 4000,
+    "spend_limit_reached": false,
+    "used_credits": 0.0,
+    "user_disabled": false,
+    "utilization": 0.0,
+    "weekly": null
+  },
+  "five_hour": null,
+  "granite_teacup": null,
+  "harbor_lantern": null,
+  "iguana_necktie": null,
+  "indicator": null,
+  "juniper_tide": null,
+  "limits": [
+    {
+      "group": "weekly",
+      "is_active": false,
+      "kind": "weekly_all",
+      "percent": 44,
+      "percent_precise": 43.4,
+      "resets_at": "2026-12-14T02:00:00.818244+00:00",
+      "scope": null,
+      "severity": "normal"
+    },
+    {
+      "group": "weekly",
+      "is_active": true,
+      "kind": "weekly_scoped",
+      "percent": 83,
+      "percent_precise": 82.1,
+      "resets_at": "2026-12-14T01:59:59.818407+00:00",
+      "scope": {
+        "model": {
+          "display_name": "Fable",
+          "id": null
+        },
+        "surface": null
+      },
+      "severity": "warning"
+    }
+  ],
+  "maple_sundial": null,
+  "member_dashboard_available": false,
+  "message_limit": null,
+  "meter": {
+    "critical": 90.0,
+    "show_from": 70.0,
+    "warning": 75.0
+  },
+  "nimbus_quill": null,
+  "omelette_promotional": null,
+  "pace": null,
+  "promo_credits": null,
+  "seven_day": {
+    "limit_dollars": null,
+    "locked_reason": null,
+    "remaining_dollars": null,
+    "resets_at": "2026-12-14T02:00:00.818244+00:00",
+    "used_dollars": null,
+    "utilization": 44.0,
+    "utilization_precise": 43.4
+  },
+  "seven_day_breakdown": {
+    "as_of": "2026-12-11T13:16:34.840002+00:00",
+    "rows": [
+      {
+        "display_name": "Claude Code",
+        "key": "claude_code",
+        "percent": 93,
+        "percent_of_limit": 41
+      },
+      {
+        "display_name": "Chats",
+        "key": "chat",
+        "percent": 5,
+        "percent_of_limit": 2
+      },
+      {
+        "display_name": "Cowork",
+        "key": "cowork",
+        "percent": 2,
+        "percent_of_limit": 1
+      },
+      {
+        "display_name": "Other",
+        "key": "other",
+        "percent": 0,
+        "percent_of_limit": 0
+      }
+    ],
+    "window_started_at": "2026-12-07T02:00:00.818244+00:00"
+  },
+  "seven_day_cowork": null,
+  "seven_day_oauth_apps": null,
+  "seven_day_omelette": null,
+  "seven_day_opus": null,
+  "seven_day_sonnet": null,
+  "spend": {
+    "auto_reload": null,
+    "balance": null,
+    "can_purchase_credits": false,
+    "can_toggle": false,
+    "cap": {
+      "credits": {
+        "amount_minor": 4000,
+        "exponent": 2
+      },
+      "money": null
+    },
+    "disabled_reason": "out_of_credits",
+    "disclaimer": "Usage credits cover you when you hit your plan limits. [Learn more](https://support.claude.com/articles/12429409)",
+    "enabled": false,
+    "limit": {
+      "amount_minor": 4000,
+      "currency": "USD",
+      "exponent": 2
+    },
+    "percent": 0,
+    "severity": "normal",
+    "spent": {
+      "credits": {
+        "amount_minor": 0,
+        "exponent": 2
+      },
+      "money": null
+    },
+    "used": {
+      "amount_minor": 0,
+      "currency": "USD",
+      "exponent": 2
+    }
+  },
+  "starry_waterfall": null,
+  "tangelo": null,
+  "usage_credits_settings_path": null,
+  "usage_scopes": null,
+  "wattle_ember": null,
+  "weekly_scoped_shares": [
+    {
+      "allowance_percent_of_weekly": 50,
+      "limit_index": 1,
+      "used_percent_of_weekly": 42
+    }
+  ]
+}

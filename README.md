@@ -2,7 +2,7 @@
 
 A macOS menu bar app that shows the usage limits of your AI coding agents: Claude Code, Codex, Antigravity (`agy`), Copilot and Cursor.
 
-Status: early work. The menu bar item exists. The providers do not exist yet.
+Status: early work. Claude works. Codex, agy, Copilot and Cursor come next.
 
 ## Requirements
 
@@ -13,7 +13,7 @@ Status: early work. The menu bar item exists. The providers do not exist yet.
 
 ```sh
 swift build
-swift test
+scripts/test.sh                                        # swift test, with a fix for the Command Line Tools
 scripts/bundle.sh debug && open build/AgentMeter.app   # local bundle
 scripts/install.sh                                     # release build to ~/Applications
 ```

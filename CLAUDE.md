@@ -3,9 +3,15 @@
 macOS menu bar app (SwiftUI `MenuBarExtra`, window style) that shows AI agent usage limits.
 
 - Plan and provider research: vault notes `Agent Meter v1` and `Agent Meter v1 - research` (`index agent-meter`).
-- Build: `swift build`. Test: `swift test` (Swift Testing). Bundle: `scripts/bundle.sh [debug|release]`.
+- Build: `swift build`. Test: `scripts/test.sh` (Swift Testing). Bundle: `scripts/bundle.sh [debug|release]`.
 - Formatting: `swift format`, 2-space indent.
 - `AgentMeterCore` has no UI. The app target only draws `UsageRecord`s.
+- Capture a fixture: `python3 -I scripts/capture.py <provider>`, review `captures/<provider>.json`, then copy its `body`.
+
+## Command Line Tools only (no Xcode)
+
+- SwiftUI macros do not work: no `@State`, `@Entry`, `#Preview`. Keep state in `@Observable` classes held by `let`.
+- Plain `swift test` often fails with "plugin for module 'TestingMacros' not found". Use `scripts/test.sh`.
 
 ## Rules
 
