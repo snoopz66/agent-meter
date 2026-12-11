@@ -1,0 +1,22 @@
+{
+  "rateLimits": {
+    "limitId": "codex",
+    "primary": { "usedPercent": 12, "windowDurationMins": 300, "resetsAt": 1797000000 },
+    "secondary": { "usedPercent": 40, "windowDurationMins": 10080, "resetsAt": 1797500000 },
+    "planType": "plus"
+  },
+  "rateLimitsByLimitId": {
+    "codex": {
+      "limitId": "codex",
+      "primary": { "usedPercent": 12, "windowDurationMins": 300, "resetsAt": 1797000000 },
+      "secondary": { "usedPercent": 40, "windowDurationMins": 10080, "resetsAt": 1797500000 },
+      "planType": "plus"
+    },
+    "codex_max": {
+      "limitId": "codex_max",
+      "limitName": "GPT-5.1-Codex-Max",
+      "primary": { "usedPercent": 5, "windowDurationMins": 10080, "resetsAt": 1797500000 },
+      "secondary": null
+    }
+  }
+}

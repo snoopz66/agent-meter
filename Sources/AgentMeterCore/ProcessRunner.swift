@@ -53,7 +53,7 @@ public struct ProcessRunner: ProcessRunning {
       throw .launch(error.localizedDescription)
     }
 
-    let child = Child(process)
+    let child = ChildProcess(process)
     let watchdog = Task.detached {
       try await Task.sleep(for: timeout)
       child.kill()
@@ -80,7 +80,8 @@ public struct ProcessRunner: ProcessRunning {
   }
 }
 
-private final class Child: @unchecked Sendable {
+/// A running process that a watchdog on another task can stop.
+final class ChildProcess: @unchecked Sendable {
   private let process: Process
   private let lock = NSLock()
   private var killed = false

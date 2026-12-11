@@ -9,6 +9,9 @@ public enum ProviderError: Error, Sendable, Equatable {
   case rateLimited(retryAfter: TimeInterval?)
   /// Any other failure. The text says why, for a tooltip.
   case failed(String)
+  /// The tool is installed, but this account does not use the service, for example `gh` without Copilot.
+  /// The provider leaves the panel.
+  case notInUse
 }
 
 public protocol UsageProvider: Sendable {

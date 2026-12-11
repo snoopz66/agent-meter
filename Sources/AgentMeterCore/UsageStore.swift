@@ -104,6 +104,8 @@ public final class UsageStore {
         byProvider[id] = record
         strikes[id] = nil
         blockedUntil[id] = nil
+      case .failure(.notInUse):
+        byProvider[id] = nil
       case .failure(let error):
         byProvider[id] = degraded(byProvider[id], id: id, error: error, at: date)
       }
@@ -161,6 +163,8 @@ public final class UsageStore {
       state = .stale(reason: "The usage endpoint asks to wait. Next check in \(minutes) min.")
     case .failed(let reason):
       state = .stale(reason: reason)
+    case .notInUse:
+      state = .unavailable(reason: "Not in use.")
     }
     return UsageRecord(
       provider: id,

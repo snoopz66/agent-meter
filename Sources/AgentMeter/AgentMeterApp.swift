@@ -8,7 +8,11 @@ struct AgentMeterApp: App {
   private let store: UsageStore
 
   init() {
-    store = UsageStore(providers: [ClaudeProvider()])
+    // Writing to a child that has exited must fail, not kill the app.
+    signal(SIGPIPE, SIG_IGN)
+    store = UsageStore(providers: [
+      ClaudeProvider(), CodexProvider(), AgyProvider(), CopilotProvider(), CursorProvider(),
+    ])
     store.start()
   }
 
