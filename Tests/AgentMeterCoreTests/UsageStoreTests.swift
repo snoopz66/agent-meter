@@ -66,6 +66,30 @@ import Testing
     #expect(await provider.calls == 1)
   }
 
+  @Test func aCancelledRefreshKeepsTheRecordAndRetriesNextTime() async {
+    let good = record(used: 0.4)
+    let provider = ScriptedProvider(
+      .claude, outcomes: [.success(good), .success(record(used: 0.5))])
+    let store = store([provider])
+    await store.refresh()
+
+    await provider.setDelay(.seconds(10))
+    clock.advance(60)
+    let refresh = Task { await store.refresh() }
+    try? await Task.sleep(for: .milliseconds(100))
+    refresh.cancel()
+    await refresh.value
+
+    #expect(store.records.first == good)
+
+    await provider.setDelay(nil)
+    clock.advance(1)
+    await store.refresh()
+
+    #expect(await provider.calls == 3)
+    #expect(store.records.first?.windows.first?.used == 0.5)
+  }
+
   @Test func leavesOutAProviderThatIsNotInstalled() async {
     let provider = ScriptedProvider(.codex, installed: false)
     let store = store([provider])

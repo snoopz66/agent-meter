@@ -56,6 +56,10 @@ actor ScriptedProvider: UsageProvider {
   private var outcomes: [Result<UsageRecord, ProviderError>]
   private(set) var installed: Bool
   private(set) var calls = 0
+  /// Makes each fetch this slow, like agy. A cancelled wait fails, like a killed process.
+  private var delay: Duration?
+
+  func setDelay(_ delay: Duration?) { self.delay = delay }
 
   init(
     _ id: ProviderID, installed: Bool = true, outcomes: [Result<UsageRecord, ProviderError>] = []
@@ -69,6 +73,13 @@ actor ScriptedProvider: UsageProvider {
 
   func fetch() async throws(ProviderError) -> UsageRecord {
     calls += 1
+    if let delay {
+      do {
+        try await Task.sleep(for: delay)
+      } catch {
+        throw .failed("Stopped.")
+      }
+    }
     guard !outcomes.isEmpty else { throw .failed("No scripted outcome.") }
     return try outcomes.removeFirst().get()
   }

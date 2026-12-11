@@ -63,6 +63,18 @@ public final class UsageStore {
     loop = nil
   }
 
+  /// Starts a refresh that belongs to the store, so a view that closes cannot cancel it.
+  /// With `maxAge`, refreshes only when the newest data is older than that many seconds.
+  public func requestRefresh(ifOlderThan maxAge: TimeInterval? = nil) {
+    Task {
+      if let maxAge {
+        await refreshIfOlder(than: maxAge)
+      } else {
+        await refresh()
+      }
+    }
+  }
+
   /// Refreshes when the newest data is older than `maxAge` seconds.
   public func refreshIfOlder(than maxAge: TimeInterval) async {
     guard let lastRefresh, now().timeIntervalSince(lastRefresh) < maxAge else {
@@ -108,6 +120,9 @@ public final class UsageStore {
         byProvider[id] = nil
       case .failure(let error):
         byProvider[id] = degraded(byProvider[id], id: id, error: error, at: date)
+      case .cancelled:
+        // Not the provider's fault: keep its record and let the next refresh run it.
+        lastRun[id] = nil
       }
     }
     lastRefresh = date
@@ -120,11 +135,13 @@ public final class UsageStore {
     case notInstalled
     case record(UsageRecord)
     case failure(ProviderError)
+    /// The refresh itself was cancelled, for example when the app stops.
+    case cancelled
   }
 
   nonisolated static func run(_ provider: any UsageProvider, timeout: Duration) async -> Outcome {
     guard await provider.isInstalled() else { return .notInstalled }
-    return await withTaskGroup(of: Outcome?.self) { group in
+    let outcome = await withTaskGroup(of: Outcome?.self) { group in
       group.addTask {
         do throws(ProviderError) {
           return .record(try await provider.fetch())
@@ -138,8 +155,10 @@ public final class UsageStore {
       }
       let first = await group.next() ?? nil
       group.cancelAll()
-      return first ?? .failure(.failed("The check stopped."))
+      return first ?? .cancelled
     }
+    // A cancelled fetch fails on its way out. That failure says nothing about the provider.
+    return Task.isCancelled ? .cancelled : outcome
   }
 
   /// Keeps the last good windows and says why they are not current.

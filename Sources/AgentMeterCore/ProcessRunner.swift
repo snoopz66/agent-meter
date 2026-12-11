@@ -15,6 +15,7 @@ public struct ProcessOutput: Sendable {
 public enum ProcessFailure: Error, Sendable, Equatable {
   case launch(String)
   case timedOut
+  case cancelled
 }
 
 public protocol ProcessRunning: Sendable {
@@ -59,14 +60,20 @@ public struct ProcessRunner: ProcessRunning {
       child.kill()
     }
     // Read both pipes to the end, so a full pipe never blocks the child.
+    // A cancelled task stops the child instead of waiting for it.
     let outHandle = stdout.fileHandleForReading
     let errHandle = stderr.fileHandleForReading
-    async let out = Self.drain(outHandle)
-    async let err = Self.drain(errHandle)
-    let (outData, errData) = await (out, err)
+    let (outData, errData) = await withTaskCancellationHandler {
+      async let out = Self.drain(outHandle)
+      async let err = Self.drain(errHandle)
+      return await (out, err)
+    } onCancel: {
+      child.kill()
+    }
     process.waitUntilExit()
     watchdog.cancel()
 
+    if Task.isCancelled { throw .cancelled }
     if child.wasKilled { throw .timedOut }
     return ProcessOutput(status: process.terminationStatus, stdout: outData, stderr: errData)
   }

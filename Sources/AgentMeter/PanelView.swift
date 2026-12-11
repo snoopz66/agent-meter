@@ -23,7 +23,8 @@ struct PanelView: View {
       footer
     }
     .frame(width: 340)
-    .task { await store.refreshIfOlder(than: 60) }
+    // Not `.task`: closing the panel would cancel the refresh, and slow providers would never finish.
+    .onAppear { store.requestRefresh(ifOlderThan: 60) }
   }
 
   private var header: some View {
@@ -42,7 +43,7 @@ struct PanelView: View {
         }
       }
       Button {
-        Task { await store.refresh() }
+        store.requestRefresh()
       } label: {
         Image(systemName: "arrow.clockwise")
       }
