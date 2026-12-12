@@ -8,6 +8,8 @@
     <string>Agent Meter</string>
     <key>CFBundleExecutable</key>
     <string>AgentMeter</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>io.github.snoopz66.AgentMeter</string>
     <key>CFBundleInfoDictionaryVersion</key>

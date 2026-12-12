@@ -6,6 +6,9 @@ macOS menu bar app (SwiftUI `MenuBarExtra`, window style) that shows AI agent us
 - Build: `swift build`. Test: `scripts/test.sh` (Swift Testing). Bundle: `scripts/bundle.sh [debug|release]`.
 - Formatting: `swift format`, 2-space indent.
 - `AgentMeterCore` has no UI. The app target only draws `UsageRecord`s.
+- Run the app from its bundle. `swift run` has no bundle: `UNUserNotificationCenter` and `SMAppService` fail.
+- Check the look without a click: build the views with a small preview app and capture its windows with `screencapture -l`. Windows below the desktop level can be captured; off-screen windows cannot.
+- SF Symbols must not go in the app icon (license). `scripts/make-icon.swift` draws it with paths.
 - Capture a fixture: `python3 -I scripts/capture.py <provider>`, review `captures/<provider>.json`, then copy its `body`.
 
 ## Command Line Tools only (no Xcode)

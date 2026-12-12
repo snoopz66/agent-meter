@@ -43,6 +43,14 @@ actor StubHTTP: HTTPTransport {
   }
 }
 
+/// A UserDefaults suite in the temporary folder. An absolute suite name is a file path,
+/// so the test leaves nothing in ~/Library/Preferences.
+final class ScratchDefaults {
+  let defaults = UserDefaults(
+    suiteName: FileManager.default.temporaryDirectory
+      .appending(path: "agent-meter-tests-\(UUID().uuidString)").path)!
+}
+
 final class TestClock: @unchecked Sendable {
   private let lock = NSLock()
   private var date = Date(timeIntervalSince1970: 1_800_000_000)

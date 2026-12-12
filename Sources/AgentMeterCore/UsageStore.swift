@@ -7,17 +7,24 @@ import Observation
 public final class UsageStore {
   /// Records in provider order.
   public var records: [UsageRecord] {
-    order.compactMap { byProvider[$0] }
+    order.filter(preferences.isEnabled).compactMap { byProvider[$0] }
+  }
+  /// The fullest window in the panel, for the menu bar.
+  public var highestUse: Double? {
+    records.flatMap(\.windows).map(\.used).max()
   }
   public private(set) var isRefreshing = false
   public private(set) var lastRefresh: Date?
 
   private var byProvider: [ProviderID: UsageRecord] = [:]
 
+  /// Called when a window passes `LimitWindow.criticalLevel`.
+  @ObservationIgnored public var onNearLimit: ((ProviderID, LimitWindow) -> Void)?
+
   @ObservationIgnored private let providers: [any UsageProvider]
+  @ObservationIgnored private let preferences: Preferences
   @ObservationIgnored private let order: [ProviderID]
   @ObservationIgnored private let cache: UsageCache?
-  @ObservationIgnored private let interval: Duration
   @ObservationIgnored private let now: @Sendable () -> Date
   @ObservationIgnored private var lastRun: [ProviderID: Date] = [:]
   @ObservationIgnored private var blockedUntil: [ProviderID: Date] = [:]
@@ -27,33 +34,38 @@ public final class UsageStore {
   /// A provider never runs twice within this gap, not even on a manual refresh.
   static let minimumGap: TimeInterval = 15
   static let fetchTimeout: Duration = .seconds(20)
+  /// How often the loop checks whether a refresh is due.
+  static let tick: Duration = .seconds(60)
+  static let lowPowerMinutes = 15
   /// Waits after a 429 without `Retry-After`: 5, 10, 20, then 60 minutes.
   static let backoff: [TimeInterval] = [300, 600, 1200, 3600]
 
   public init(
     providers: [any UsageProvider],
+    preferences: Preferences,
     cache: UsageCache? = .standard,
-    interval: Duration = .seconds(300),
     now: @escaping @Sendable () -> Date = { .now }
   ) {
     self.providers = providers
+    self.preferences = preferences
     self.order = providers.map(\.id)
     self.cache = cache
-    self.interval = interval
     self.now = now
-  }
 
-  /// Shows the cached records, then refreshes now and on every interval.
-  public func start() {
-    guard loop == nil else { return }
     for record in cache?.load() ?? [] where order.contains(record.provider) {
       byProvider[record.provider] = record
     }
-    let interval = interval
+  }
+
+  /// Refreshes now, then each time the data is older than the refresh interval.
+  /// Call `stop()` before the Mac sleeps and `start(after:)` when it wakes.
+  public func start(after delay: Duration = .zero) {
+    guard loop == nil else { return }
     loop = Task { [weak self] in
+      try? await Task.sleep(for: delay)
       while !Task.isCancelled {
-        await self?.refresh()
-        try? await Task.sleep(for: interval)
+        await self?.refreshIfDue()
+        try? await Task.sleep(for: Self.tick)
       }
     }
   }
@@ -83,6 +95,17 @@ public final class UsageStore {
     }
   }
 
+  private func refreshIfDue() async {
+    let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    await refreshIfOlder(
+      than: Self.refreshInterval(minutes: preferences.refreshMinutes, lowPower: lowPower))
+  }
+
+  /// Low Power Mode stretches the interval to 15 minutes.
+  static func refreshInterval(minutes: Int, lowPower: Bool) -> TimeInterval {
+    TimeInterval(lowPower ? max(minutes, lowPowerMinutes) : minutes) * 60
+  }
+
   public func refresh() async {
     guard !isRefreshing else { return }
     isRefreshing = true
@@ -90,6 +113,7 @@ public final class UsageStore {
 
     let date = now()
     let due = providers.filter { provider in
+      if !preferences.isEnabled(provider.id) { return false }
       if let last = lastRun[provider.id], date.timeIntervalSince(last) < Self.minimumGap {
         return false
       }
@@ -113,6 +137,9 @@ public final class UsageStore {
       case .notInstalled:
         byProvider[id] = nil
       case .record(let record):
+        for window in Self.crossings(from: byProvider[id], to: record) {
+          onNearLimit?(id, window)
+        }
         byProvider[id] = record
         strikes[id] = nil
         blockedUntil[id] = nil
@@ -127,6 +154,16 @@ public final class UsageStore {
     }
     lastRefresh = date
     cache?.save(records)
+  }
+
+  /// Windows that were below the critical level and now are at or above it.
+  static func crossings(from old: UsageRecord?, to new: UsageRecord) -> [LimitWindow] {
+    let before = Dictionary(
+      (old?.windows ?? []).map { ($0.id, $0.used) }, uniquingKeysWith: { first, _ in first })
+    return new.windows.filter { window in
+      guard let used = before[window.id] else { return false }
+      return used < LimitWindow.criticalLevel && window.used >= LimitWindow.criticalLevel
+    }
   }
 
   // MARK: - Outcomes

@@ -6,10 +6,17 @@ import Testing
 @MainActor
 @Suite struct UsageStoreTests {
   let clock = TestClock()
+  let scratch = ScratchDefaults()
+  let preferences: Preferences
+
+  init() {
+    preferences = Preferences(defaults: scratch.defaults)
+  }
 
   func store(_ providers: [any UsageProvider]) -> UsageStore {
     let clock = clock
-    return UsageStore(providers: providers, cache: nil, now: { clock.now })
+    return UsageStore(
+      providers: providers, preferences: preferences, cache: nil, now: { clock.now })
   }
 
   func record(used: Double) -> UsageRecord {
@@ -88,6 +95,54 @@ import Testing
 
     #expect(await provider.calls == 3)
     #expect(store.records.first?.windows.first?.used == 0.5)
+  }
+
+  @Test func skipsAndHidesADisabledProvider() async {
+    let provider = ScriptedProvider(.claude, outcomes: [.success(record(used: 0.1))])
+    let store = store([provider])
+    await store.refresh()
+    preferences.setEnabled(.claude, false)
+    clock.advance(60)
+
+    await store.refresh()
+
+    #expect(store.records.isEmpty)
+    #expect(await provider.calls == 1)
+  }
+
+  @Test func lowPowerModeStretchesTheRefreshIntervalTo15Minutes() {
+    #expect(UsageStore.refreshInterval(minutes: 5, lowPower: false) == 300)
+    #expect(UsageStore.refreshInterval(minutes: 5, lowPower: true) == 900)
+    #expect(UsageStore.refreshInterval(minutes: 30, lowPower: true) == 1800)
+  }
+
+  @Test func reportsAWindowThatCrossesTheCriticalLevel() async {
+    let provider = ScriptedProvider(
+      .claude, outcomes: [.success(record(used: 0.8)), .success(record(used: 0.92))])
+    let store = store([provider])
+    var reported: [(ProviderID, String)] = []
+    store.onNearLimit = { reported.append(($0, $1.label)) }
+
+    await store.refresh()
+    clock.advance(60)
+    await store.refresh()
+
+    #expect(reported.map(\.0) == [.claude])
+    #expect(reported.map(\.1) == ["Weekly"])
+  }
+
+  @Test func staysQuietWhileAWindowStaysAboveTheCriticalLevel() async {
+    let provider = ScriptedProvider(
+      .claude, outcomes: [.success(record(used: 0.92)), .success(record(used: 0.95))])
+    let store = store([provider])
+    var reports = 0
+    store.onNearLimit = { _, _ in reports += 1 }
+
+    await store.refresh()
+    clock.advance(60)
+    await store.refresh()
+
+    #expect(reports == 0)
   }
 
   @Test func leavesOutAProviderThatIsNotInstalled() async {

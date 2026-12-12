@@ -4,6 +4,7 @@ import SwiftUI
 
 struct PanelView: View {
   let store: UsageStore
+  let openSettings: () -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -15,16 +16,31 @@ struct PanelView: View {
           .padding(14)
         Divider()
       } else {
-        ForEach(store.records, id: \.provider) { record in
-          ProviderSection(record: record)
-          Divider()
-        }
+        providers
+        Divider()
       }
       footer
     }
     .frame(width: 340)
     // Not `.task`: closing the panel would cancel the refresh, and slow providers would never finish.
     .onAppear { store.requestRefresh(ifOlderThan: 60) }
+  }
+
+  /// One grid for all providers, so their meters line up.
+  private var providers: some View {
+    TimelineView(.everyMinute) { context in
+      Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
+        ForEach(Array(store.records.enumerated()), id: \.element.provider) { index, record in
+          if index > 0 {
+            Divider()
+              .padding(.vertical, 4)
+          }
+          ProviderSection(record: record, now: context.date)
+        }
+      }
+      .padding(.horizontal, 14)
+      .padding(.vertical, 10)
+    }
   }
 
   private var header: some View {
@@ -45,7 +61,8 @@ struct PanelView: View {
       Button {
         store.requestRefresh()
       } label: {
-        Image(systemName: "arrow.clockwise")
+        Label("Refresh", systemImage: "arrow.clockwise")
+          .labelStyle(.iconOnly)
       }
       .buttonStyle(.borderless)
       .keyboardShortcut("r")
@@ -58,6 +75,9 @@ struct PanelView: View {
 
   private var footer: some View {
     HStack {
+      Button("Settings…", action: openSettings)
+        .keyboardShortcut(",")
+        .buttonStyle(.borderless)
       Spacer()
       Button("Quit Agent Meter") {
         NSApplication.shared.terminate(nil)
@@ -70,41 +90,38 @@ struct PanelView: View {
   }
 }
 
+/// One provider's rows in the panel's grid. Views outside a `GridRow` span all columns.
 struct ProviderSection: View {
   let record: UsageRecord
+  let now: Date
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      HStack(alignment: .firstTextBaseline, spacing: 6) {
-        Text(record.provider.displayName)
-          .fontWeight(.semibold)
-        if let plan = record.plan {
-          Text(plan)
-            .foregroundStyle(.secondary)
-        }
-        Spacer()
-        StateBadge(state: record.state, fetchedAt: record.fetchedAt)
-      }
-      .help(record.account ?? "")
-
-      if record.windows.isEmpty {
-        Text(emptyText)
-          .font(.callout)
+    HStack(spacing: 6) {
+      ProviderMark(provider: record.provider)
+      Text(record.provider.displayName)
+        .fontWeight(.semibold)
+      if let plan = record.plan {
+        Text(plan)
           .foregroundStyle(.secondary)
-          .fixedSize(horizontal: false, vertical: true)
-      } else {
-        TimelineView(.everyMinute) { context in
-          Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
-            ForEach(record.windows) { window in
-              WindowRow(window: window, now: context.date)
-            }
-          }
-        }
-        .opacity(record.state == .ok ? 1 : 0.6)
+      }
+      Spacer()
+      StateBadge(state: record.state, fetchedAt: record.fetchedAt)
+    }
+    .padding(.bottom, 2)
+    .help(record.account ?? "")
+    .accessibilityElement(children: .combine)
+
+    if record.windows.isEmpty {
+      Text(emptyText)
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+    } else {
+      ForEach(record.windows) { window in
+        WindowRow(window: window, now: now)
+          .opacity(record.state == .ok ? 1 : 0.6)
       }
     }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 10)
   }
 
   private var emptyText: String {
@@ -144,11 +161,10 @@ struct WindowRow: View {
     .accessibilityValue(help)
   }
 
-  /// Claude's own meter turns to warning at 75 % and to critical at 90 %.
   private var tint: Color? {
     switch window.used {
-    case 0.9...: .red
-    case 0.75..<0.9: .orange
+    case LimitWindow.criticalLevel...: .red
+    case LimitWindow.warningLevel...: .orange
     default: nil
     }
   }
@@ -169,7 +185,8 @@ struct StateBadge: View {
     case .ok:
       EmptyView()
     case .stale(let reason):
-      Image(systemName: "exclamationmark.circle")
+      Label("Not current", systemImage: "exclamationmark.circle")
+        .labelStyle(.iconOnly)
         .foregroundStyle(.secondary)
         .help("\(reason) Numbers from \(fetchedAt.formatted(date: .omitted, time: .shortened)).")
     case .signedOut(let help):
@@ -178,7 +195,8 @@ struct StateBadge: View {
         .foregroundStyle(.orange)
         .help(help)
     case .unavailable(let reason):
-      Image(systemName: "info.circle")
+      Label("No limits", systemImage: "info.circle")
+        .labelStyle(.iconOnly)
         .foregroundStyle(.secondary)
         .help(reason)
     }

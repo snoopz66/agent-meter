@@ -18,6 +18,10 @@ public enum ProviderID: String, Sendable, Codable, CaseIterable, Identifiable {
 
 /// One limit window, such as Claude's 5-hour session.
 public struct LimitWindow: Sendable, Codable, Equatable, Identifiable {
+  /// Claude's own meter turns to warning at 75 % and to critical at 90 %.
+  public static let warningLevel = 0.75
+  public static let criticalLevel = 0.9
+
   public let id: String
   public let label: String
   /// Fraction used. Can pass 1 when a provider allows overage.
