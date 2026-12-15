@@ -1,64 +1,66 @@
 // Draws the app icon and writes Resources/AppIcon.icns.
 //   swift scripts/make-icon.swift
+// The design is "Concept B · Dial": a one-eyed android head. Its eye is a ring of ten
+// dots that light clockwise as use grows. The icon shows seven lit dots.
 // Plain paths, no SF Symbols: their license does not allow them in app icons.
 import AppKit
 
 let canvas = 1024.0
-let center = CGPoint(x: 512, y: 470)
-let radius = 290.0
-let used = 0.67
-/// The gauge spans 240 degrees, from lower left over the top to lower right.
-let start = 210.0
-let sweep = 240.0
+let litDots = 7
 
-func color(_ hex: Int, alpha: Double = 1) -> NSColor {
+func color(_ hex: Int) -> NSColor {
   NSColor(
     srgbRed: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
-    blue: Double(hex & 0xFF) / 255, alpha: alpha)
+    blue: Double(hex & 0xFF) / 255, alpha: 1)
 }
 
-func arc(to fraction: Double) -> NSBezierPath {
-  let path = NSBezierPath()
-  path.appendArc(
-    withCenter: center, radius: radius, startAngle: start, endAngle: start - sweep * fraction,
-    clockwise: true)
-  path.lineWidth = 64
-  path.lineCapStyle = .round
-  return path
+let accent = color(0x5CC8DC)
+let ink = color(0x06232A)
+let unlit = color(0x2B3A4B)
+let pupil = color(0xE4EAF1)
+
+func box(_ x: Double, _ y: Double, _ width: Double, _ height: Double, radius: Double)
+  -> NSBezierPath
+{
+  NSBezierPath(
+    roundedRect: NSRect(x: x, y: y, width: width, height: height), xRadius: radius,
+    yRadius: radius)
+}
+
+func dot(_ x: Double, _ y: Double, radius: Double) -> NSBezierPath {
+  NSBezierPath(ovalIn: NSRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
 }
 
 func drawIcon() {
-  // The Big Sur grid: an 824 pt rounded square with a soft shadow.
-  let body = NSBezierPath(
-    roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824), xRadius: 185, yRadius: 185)
+  // The design's coordinates: y grows down.
+  let context = NSGraphicsContext.current!.cgContext
+  context.translateBy(x: 0, y: canvas)
+  context.scaleBy(x: 1, y: -1)
 
-  NSGraphicsContext.saveGraphicsState()
-  let shadow = NSShadow()
-  shadow.shadowColor = color(0x000000, alpha: 0.3)
-  shadow.shadowBlurRadius = 24
-  shadow.shadowOffset = NSSize(width: 0, height: -12)
-  shadow.set()
-  color(0x1747B5).setFill()
-  body.fill()
-  NSGraphicsContext.restoreGraphicsState()
+  // The Big Sur grid: an 824 pt rounded square.
+  accent.setFill()
+  box(100, 100, 824, 824, radius: 185).fill()
 
-  NSGradient(starting: color(0x3D8BFF), ending: color(0x1A3FA8))!.draw(in: body, angle: -90)
+  ink.setFill()
+  box(456, 232, 112, 70, radius: 20).fill()  // antenna
+  box(186, 452, 70, 140, radius: 24).fill()  // ears
+  box(768, 452, 70, 140, radius: 24).fill()
+  box(242, 272, 540, 500, radius: 200).fill()  // head
 
-  color(0xFFFFFF, alpha: 0.25).setStroke()
-  arc(to: 1).stroke()
-  color(0xFFFFFF).setStroke()
-  arc(to: used).stroke()
+  // Ten dots on a 270 degree arc around the eye, from lower left, clockwise.
+  for index in 0..<10 {
+    let angle = (135 + 30 * Double(index)) * .pi / 180
+    (index < litDots ? accent : unlit).setFill()
+    dot(512 + 132 * cos(angle), 488 + 132 * sin(angle), radius: 24).fill()
+  }
 
-  let angle = (start - sweep * used) * .pi / 180
-  let needle = NSBezierPath()
-  needle.move(to: center)
-  needle.line(to: CGPoint(x: center.x + 210 * cos(angle), y: center.y + 210 * sin(angle)))
-  needle.lineWidth = 40
-  needle.lineCapStyle = .round
-  needle.stroke()
+  pupil.setFill()
+  dot(512, 488, radius: 46).fill()
 
-  color(0xFFFFFF).setFill()
-  NSBezierPath(ovalIn: NSRect(x: center.x - 52, y: center.y - 52, width: 104, height: 104)).fill()
+  unlit.setFill()
+  for x in [468.0, 512, 556] {
+    dot(x, 702, radius: 13).fill()  // mouth
+  }
 }
 
 func png(pixels: Int) -> Data {
