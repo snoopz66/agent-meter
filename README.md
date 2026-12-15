@@ -2,6 +2,13 @@
 
 A macOS menu bar app that shows the usage limits of your AI coding agents: Claude Code, Codex, Antigravity (`agy`), Copilot and Cursor.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/panel-dark.png">
+  <img src="docs/panel-light.png" width="340" alt="The Agent Meter panel with limits for Claude, Codex, Antigravity, Copilot and Cursor">
+</picture>
+
+The panel, with sample data.
+
 Status: early work. Claude, agy and Copilot are tested live. Codex and Cursor are tested with sample data only.
 
 ## Install
