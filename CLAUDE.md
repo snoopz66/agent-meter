@@ -3,12 +3,12 @@
 macOS menu bar app (SwiftUI `MenuBarExtra`, window style) that shows AI agent usage limits.
 
 - Plan and provider research: vault notes `Agent Meter v1` and `Agent Meter v1 - research` (`index agent-meter`).
-- Build: `swift build`. Test: `scripts/test.sh` (Swift Testing). Bundle: `scripts/bundle.sh [debug|release]`.
+- Build: `swift build`. Test: `scripts/test.sh` (Swift Testing). Bundle: `scripts/bundle.sh [debug|release]`. Release DMG: `scripts/release.sh` (ad hoc unless `SIGN_IDENTITY` and `NOTARY_PROFILE` are set).
 - Formatting: `swift format`, 2-space indent.
 - `AgentMeterCore` has no UI. The app target only draws `UsageRecord`s.
 - Run the app from its bundle. `swift run` has no bundle: `UNUserNotificationCenter` and `SMAppService` fail.
 - Check the look without a click: build the views with a small preview app and capture its windows with `screencapture -l`. Windows below the desktop level can be captured; off-screen windows cannot.
-- SF Symbols must not go in the app icon (license). `scripts/make-icon.swift` draws it with paths.
+- The icons follow the design "Concept B · Dial": `scripts/make-icon.swift` (app icon) and `MenuBarIcon.swift` (menu bar). Both draw with paths: SF Symbols must not go in an app icon (license).
 - Capture a fixture: `python3 -I scripts/capture.py <provider>`, review `captures/<provider>.json`, then copy its `body`.
 
 ## Command Line Tools only (no Xcode)
