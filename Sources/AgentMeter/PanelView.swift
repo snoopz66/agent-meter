@@ -140,26 +140,33 @@ struct WindowRow: View {
 
   var body: some View {
     GridRow {
+      // Fixed label and number columns; the meter fills the rest. A longer label
+      // truncates, and the tooltip shows it in full.
       Text(window.label)
         .lineLimit(1)
+        .frame(width: Self.labelWidth, alignment: .leading)
       ProgressView(value: min(window.used, 1))
         .progressViewStyle(.linear)
         .tint(tint)
-        .frame(minWidth: 90)
       Text(window.used, format: .percent.precision(.fractionLength(0)))
         .monospacedDigit()
+        .fixedSize()
         .gridColumnAlignment(.trailing)
       Text(window.resetsAt.map { ResetText.short(until: $0, now: now) } ?? "")
         .monospacedDigit()
         .foregroundStyle(.secondary)
+        .fixedSize()
         .gridColumnAlignment(.trailing)
     }
     .font(.callout)
-    .help(help)
+    .help("\(window.label): \(help)")
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(window.label)
     .accessibilityValue(help)
   }
+
+  /// Fits "Premium requests", Copilot's longest label.
+  static let labelWidth: CGFloat = 110
 
   private var tint: Color? {
     switch window.used {
